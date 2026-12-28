@@ -12,7 +12,7 @@ let worker, busySince = 0, restarts = 0;
 function spawn() {
   worker?.terminate(); busy = true; busySince = performance.now();
   worker = new Worker('./worker.js', { type: 'module' });
-  worker.onerror = e => ready ? restart() : fail('识别引擎启动失败，请换新版 Chrome 或 Safari 17 以上。' + (e.message || ''));
+  worker.onerror = e => ready ? restart() : fail('识别引擎启动失败，请换新版 Chrome、Edge 或 Safari 17 以上。' + (e.message || ''));
   worker.onmessage = onWorker;
 }
 function restart() {
@@ -21,7 +21,7 @@ function restart() {
 }
 setInterval(() => { if (running && busy && performance.now() - busySince > 5000) restart(); }, 1000);
 const onWorker = ({ data: d }) => {
-  if (d.type === 'fatal') return ready ? restart() : fail('识别引擎启动失败，请换新版 Chrome 或 Safari 17 以上。' + d.error);
+  if (d.type === 'fatal') return ready ? restart() : fail('识别引擎启动失败，请换新版 Chrome、Edge 或 Safari 17 以上。' + d.error);
   if (d.type === 'ready') { ready = true; busy = false; if (running) setMsg('可以挥拍了'); delegate = d.delegate; $('start').disabled = false; $('start').textContent = '开始'; return; }
   busy = false;
   if (!running || d.id !== gen) return;
@@ -32,9 +32,10 @@ function fail(t) { $('err').textContent = t; $('start').textContent = '无法启
 
 // ---------- 取帧：引擎忙就直接丢，永远只算最新一帧 ----------
 const started = new Map();
+const nextFrame = fn => v.requestVideoFrameCallback ? v.requestVideoFrameCallback(fn) : requestAnimationFrame(t => fn(t, { mediaTime: v.currentTime }));
 async function onFrame(now, meta) {
   if (!running) return;
-  v.requestVideoFrameCallback(onFrame);
+  nextFrame(onFrame);
   if (busy) return;
   busy = true; busySince = performance.now();
   const id = gen, t = camera ? (meta.captureTime ?? now) : meta.mediaTime * 1000;
@@ -99,6 +100,7 @@ function initAudio() {
 function speak(t) {
   if (muted || !('speechSynthesis' in window)) return;
   if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); // 只说最新一拍
+  if (speechSynthesis.paused) speechSynthesis.resume();
   const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = 1.25; if (voice) u.voice = voice;
   speechSynthesis.speak(u);
 }
@@ -147,7 +149,10 @@ const val = n => document.querySelector(`input[name=${n}]:checked`).value;
 async function openWidest() {
   const want = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } };
   const open = video => navigator.mediaDevices.getUserMedia({ audio: false, video });
-  let stream = await open({ ...want, facingMode: val('cam') });
+  let stream = await open({ ...want, facingMode: val('cam') }).catch(e => {
+    if (e.name === 'NotAllowedError' || e.name === 'NotFoundError' || e.name === 'NotReadableError') throw e;
+    return open({ facingMode: val('cam') }).catch(() => open(true));
+  });
   if (val('cam') === 'environment') {
     const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
     const wide = cams.find(d => /ultra.?wide|超广角/i.test(d.label) && !/front|前置/i.test(d.label));
@@ -175,11 +180,20 @@ async function begin(file) {
       stream.getVideoTracks()[0].onended = () => running && end('摄像头断开了');
     }
     if (camera) $('err').textContent = '正在打开摄像头…';
-    await Promise.race([v.play(), new Promise((_, no) => setTimeout(() => no(new Error('摄像头 8 秒没有画面。请到「系统设置 → 隐私与安全性 → 摄像头」打开浏览器的开关，关掉其他正在用摄像头的软件，再重启浏览器。')), 8000))]);
+    const permTip = /Windows/i.test(navigator.userAgent)
+      ? '摄像头 8 秒没有画面。请到 Windows「设置 → 隐私和安全性 → 摄像头」打开桌面应用权限，关掉微信、腾讯会议、系统相机等正在用摄像头的软件后再重试。'
+      : '摄像头 8 秒没有画面。请到「系统设置 → 隐私与安全性 → 摄像头」打开浏览器的开关，关掉其他正在用摄像头的软件，再重启浏览器。';
+    await Promise.race([v.play(), new Promise((_, no) => setTimeout(() => no(new Error(permTip)), 8000))]);
     $('err').textContent = '';
   } catch (e) {
     release();
-    $('err').textContent = e.name === 'NotAllowedError' ? '没有摄像头权限。请在浏览器地址栏里允许后再点开始。' : e.name === 'NotFoundError' ? '这台设备没有摄像头。' : '打不开画面：' + e.message;
+    $('err').textContent = e.name === 'NotAllowedError'
+      ? '没有摄像头权限。请在浏览器地址栏里允许后再点开始。'
+      : e.name === 'NotFoundError'
+        ? '这台设备没有检测到摄像头。'
+        : (e.name === 'NotReadableError' || e.name === 'AbortError')
+          ? '摄像头正被其他软件占用（如微信、腾讯会议、系统相机等），请先关掉它们再重试。'
+          : '打不开画面：' + e.message;
     return;
   } finally { starting = false; }
   const flip = camera && val('cam') === 'user';
@@ -191,7 +205,7 @@ async function begin(file) {
   perf = { n: 0, ms: [], lag: [], since: performance.now(), lastSeen: performance.now() };
   $('count').firstChild.data = 0; $('checks').replaceChildren(); setMsg('可以挥拍了');
   $('setup').hidden = true; $('hud').hidden = false; running = true; fit();
-  v.requestVideoFrameCallback(onFrame);
+  nextFrame(onFrame);
   navigator.wakeLock?.request('screen').then(w => wake = w, () => {});
 }
 function release() {
@@ -216,6 +230,9 @@ $('start').onclick = () => begin();
 $('file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && ready) begin(f); };
 $('stop').onclick = () => end();
 $('mute').onclick = () => { muted = !muted; $('mute').textContent = muted ? '开声音' : '静音'; if (muted) speechSynthesis?.cancel(); };
+$('aboutBtn').onclick = () => $('about').showModal();
+$('aboutClose').onclick = () => $('about').close();
+$('about').onclick = e => { if (e.target === $('about')) $('about').close(); };
 document.addEventListener('visibilitychange', () => {
   if (!running) return; engine.reset(); trail = [];
   if (!document.hidden) { v.play(); navigator.wakeLock?.request('screen').then(w => wake = w, () => {}); }

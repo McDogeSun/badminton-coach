@@ -7,7 +7,17 @@
 > 早期版本：识别和规则用合成动作和少量公开比赛录像测过，还没有用真人练习数据标定，建议仅供参考。
 
 ## 启动
-需要 Node.js 18 以上，以及新版 Chrome 或 Safari 17 以上。
+支持 Windows、macOS 和 Linux，需要新版 **Chrome、Edge** 或 **Safari 17 以上**。
+
+### Windows（最简单，下载即用）
+1. 下载项目到本地（`git clone` 或点击 GitHub 的 `Code → Download ZIP` 并**完整解压**）
+2. **本机直接使用**：直接双击 **`打开挥拍教练.bat`**（**不需要安装 Node.js**，会自动启动本机服务并用 Chrome / Edge 打开，关闭黑色窗口即可停止）
+3. **局域网给手机用**：双击 **`打开挥拍教练-局域网.bat`**，用同一 Wi-Fi 下的手机浏览器打开窗口里打印的 `https://...` 地址（需要 Node.js 18+，若未安装窗口会引导一键安装；首次遇到安全提示选「高级 → 继续访问」；如弹出 Windows 防火墙提示，允许专用网络访问即可）
+
+### macOS
+- 安装 Node.js 18 以上后，直接双击 **`打开挥拍教练.command`** 即可在本机 Chrome 打开。
+
+### 命令行（全平台通用，需要 Node.js 18+）
 
 ```bash
 git clone https://github.com/McDogeSun/badminton-coach.git
@@ -16,7 +26,7 @@ node serve.mjs
 ```
 
 - 在有摄像头的电脑上：`node serve.mjs`，打开 http://localhost:8765
-- 给手机或另一台电脑用：`node serve.mjs --lan`，按终端打印的 https 地址打开。证书是自签的，第一次要在浏览器警告里选「继续访问」。
+- 给手机或另一台电脑用：`node serve.mjs --lan`，按终端打印的 https 地址打开。证书会自动在本地生成（无需安装 `openssl`），第一次要在浏览器警告里选「继续访问」。
 
 没有依赖，不用 `npm install`。整个文件夹约 20 MB，可以直接拷走。
 
@@ -40,6 +50,7 @@ node serve.mjs
 
 ## 结构
 - `web/engine.js` 挥拍识别和规则；`web/worker.js` 姿态识别线程；`web/app.js` 取帧、画面、声音
+- `serve.mjs` 跨平台无依赖静态与 HTTPS 服务器；`打开挥拍教练.bat` / `win/launch.ps1` Windows 一键启动器（含无 Node.js 内置本机服务）；`打开挥拍教练.command` macOS 一键启动器
 - `npm test` 运行测试，其中两组是真实录像的骨架数据
 - `docs/` AGY 的规则建议、Codex 的方案和代码审查
 

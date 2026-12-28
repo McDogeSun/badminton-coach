@@ -22,12 +22,26 @@
 button,label.btn{font:inherit;color:var(--ink);background:#0d1512cc;border:1px solid var(--line);border-radius:8px;padding:9px 16px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
 button:focus-visible,label:focus-within{outline:3px solid var(--good);outline-offset:2px}
 #setup{position:fixed;inset:0;background:var(--bg);display:flex;overflow:auto;padding:24px}
-#setup>div{margin:auto;width:min(480px,100%)}h1{font-size:40px;line-height:1.15;margin:0 0 8px}#setup p{color:var(--dim);margin:0 0 24px}
+#setup>div{margin:auto;width:min(480px,100%)}.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+h1{font-size:40px;line-height:1.15;margin:0}#aboutBtn{padding:6px 14px;min-height:38px;font-size:15px;color:var(--dim)}#aboutBtn:hover{color:var(--ink);border-color:var(--dim)}
+#setup p{color:var(--dim);margin:0 0 24px}
 fieldset{border:0;padding:0;margin:0 0 20px}legend{padding:0;margin-bottom:8px}
 .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg label{flex:1;text-align:center;cursor:pointer}
-.seg input{position:absolute;opacity:0}.seg span{display:block;padding:11px 4px}.seg input:checked+span{background:var(--ink);color:var(--bg);font-weight:600}.seg input:focus-visible+span{outline:3px solid var(--good);outline-offset:-3px}
+.seg input{position:absolute;opacity:0}.seg span{display:block;padding:11px 4px;font-size:clamp(13px,3.6vw,16px);white-space:nowrap}.seg input:checked+span{background:var(--ink);color:var(--bg);font-weight:600}.seg input:focus-visible+span{outline:3px solid var(--good);outline-offset:-3px}
 #start{width:100%;justify-content:center;background:var(--good);color:#142000;border:0;font-weight:700;font-size:20px;min-height:58px;margin-bottom:10px}#start:disabled{opacity:.5;cursor:wait}
 #err{color:var(--bad);min-height:1.5em;margin-top:12px}[hidden]{display:none!important}
+dialog#about{padding:0;border:1px solid var(--line);border-radius:14px;background:#121d19;color:var(--ink);width:min(560px,calc(100vw - 32px));max-height:85vh;box-shadow:0 20px 60px #000c}
+dialog#about::backdrop{background:#000a;backdrop-filter:blur(3px)}
+.about-box{display:flex;flex-direction:column;max-height:85vh}
+.about-hd{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.about-hd h2{margin:0;font-size:20px}.about-hd button{min-height:36px;padding:6px 14px;font-size:14px}
+.about-bd{padding:18px 20px 22px;overflow:auto;line-height:1.68;font-size:15px;color:#dce5df}
+.about-bd section+section{margin-top:18px;padding-top:16px;border-top:1px solid #22302a}
+.about-bd h3{margin:0 0 8px;font-size:16px;color:var(--good)}
+.about-bd p{margin:0 0 8px}.about-bd p:last-child{margin-bottom:0}
+.about-bd ul{margin:6px 0 8px;padding-left:1.25em}.about-bd li{margin-bottom:5px}
+.about-bd .tip{font-size:13.5px;color:var(--dim)}
+.about-bd strong{color:var(--ink)}.about-bd code{font:13px/1 ui-monospace,Consolas,monospace;background:#1d2c26;padding:2px 6px;border-radius:4px}.about-bd a{color:var(--good);word-break:break-all}
 </style></head><body>
 <div id="stage"><video id="v" playsinline muted autoplay></video><canvas id="c"></canvas></div>
 <div id="hud" hidden>
@@ -36,13 +50,74 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend{padding:0;margin-bottom:8px}
   <div class="bar" style="margin-top:12px"><button id="stop">结束</button><button id="mute">静音</button></div></div>
 </div>
 <div id="setup"><div>
-  <h1>挥拍教练</h1><p id="intro">练正手高远球和杀球。每挥一拍，马上告诉你最该改的一点。画面只在这台设备上处理。</p>
+  <div class="head"><h1>挥拍教练</h1><button id="aboutBtn" type="button">关于</button></div>
+  <p id="intro">练正手高远球和杀球。每挥一拍，马上告诉你最该改的一点。画面只在这台设备上处理。</p>
   <fieldset><legend>持拍手</legend><div class="seg"><label><input type="radio" name="hand" value="right" checked><span>右手</span></label><label><input type="radio" name="hand" value="left"><span>左手</span></label></div></fieldset>
-  <fieldset><legend>摄像头在你的哪边</legend><div class="seg"><label><input type="radio" name="view" value="side" checked><span>持拍侧面</span></label><label><input type="radio" name="view" value="front"><span>正前方</span></label><label><input type="radio" name="view" value="back"><span>正后方</span></label></div></fieldset>
+  <fieldset><legend>摄像头在你的哪边</legend><div class="seg"><label><input type="radio" name="view" value="side" checked><span>持拍侧面</span></label><label><input type="radio" name="view" value="front"><span>正面（不准）</span></label><label><input type="radio" name="view" value="back"><span>背面（不准）</span></label></div></fieldset>
   <fieldset><legend>用哪个摄像头</legend><div class="seg"><label><input type="radio" name="cam" value="user" checked><span>前置 / 电脑</span></label><label><input type="radio" name="cam" value="environment"><span>手机后置</span></label></div></fieldset>
   <fieldset><legend><label for="height">身高（厘米，用来推算球速）</label></legend><input id="height" type="number" inputmode="numeric" min="100" max="220" value="170"></fieldset>
   <button id="start" disabled>正在加载…</button>
   <label class="btn" style="width:100%;justify-content:center">用录好的视频试<input id="file" type="file" accept="video/*" style="position:absolute;opacity:0;width:1px"></label>
   <div id="err" role="alert"></div>
 </div></div>
+<dialog id="about" aria-labelledby="aboutTitle">
+  <div class="about-box">
+    <div class="about-hd"><h2 id="aboutTitle">关于挥拍教练</h2><button id="aboutClose" type="button">关闭</button></div>
+    <div class="about-bd">
+      <section>
+        <h3>项目由来</h3>
+        <p>这个项目源于<strong>园长自己在家练挥拍</strong>时突发奇想——把电视当成镜子来对照动作。在用 <strong>Claude</strong> 一起折腾的过程中，Claude 顺手加上了<strong>自动计数</strong>和<strong>测挥速（估算球速）</strong>功能，慢慢演变成了这个本地实时挥拍教练。</p>
+        <p class="tip">所有画面都在本机浏览器里实时计算，不联网、不上传视频，保护隐私。</p>
+      </section>
+      <section>
+        <h3>联系与开源</h3>
+        <ul>
+          <li><strong>园长抖音号</strong>：<code>17Music</code></li>
+          <li><strong>个人微信</strong>：<code>prettydiros</code>（加好友请备注 <strong>挥拍</strong>）</li>
+          <li><strong>GitHub 项目地址</strong>：<a href="https://github.com/McDogeSun/badminton-coach" target="_blank" rel="noopener noreferrer">https://github.com/McDogeSun/badminton-coach</a></li>
+        </ul>
+        <p class="tip">后续可能会更新小程序版本和 App 版本，但目前也不确定。</p>
+      </section>
+      <section>
+        <h3>简单使用方法</h3>
+        <ul>
+          <li><strong>推荐机位</strong>：把摄像头或电脑/手机放在<strong>持拍侧面</strong>（当前正面、背面实测容易漏认或不准）。</li>
+          <li><strong>摆放距离</strong>：离人约 <strong>3.5–4.5 米</strong>、高度约 <strong>1.2–1.5 米</strong>，确保全身入镜且举手挥拍时手腕不超出画面上边，画面里尽量只留练习者一人。</li>
+          <li><strong>开始练习</strong>：选好持拍手、机位和摄像头，填好身高后点「开始」即可；也可以点「用录好的视频试」导入手机拍好的挥拍视频。每拍结束后会自动叠加手腕轨迹，并用语音和文字提示最该改的一点。</li>
+        </ul>
+      </section>
+      <section>
+        <h3>怎么算一个合格的挥拍？</h3>
+        <p><strong>第一步：先判断是不是「有效一拍」（防误触发）</strong></p>
+        <p>程序以你的<strong>躯干长度</strong>（肩中到髋中）作为随身标尺，站远站近不影响判断。满足以下条件才会计 1 拍：</p>
+        <ul>
+          <li>手腕在肩部上方明显加速发力，达到速度门槛（排除慢举手）；</li>
+          <li>存在明显的屈肘到伸臂过程，且击球最高点之后有向下随挥（排除走路、招手、只举拍不挥）；</li>
+          <li>不是从髋部低位直接撩上来的动作（排除发球、挑球）。</li>
+        </ul>
+        <p><strong>第二步：判断是否「这拍不错」（合格标准）</strong></p>
+        <p>在击球前后画面清晰、手腕未出画时，程序会检查以下要点；全部通过即判定为<strong>「这拍不错」</strong>，若有多项不足则按优先级语音提醒最该先改的那一项：</p>
+        <ul>
+          <li><strong>击球高度</strong>：击球瞬间手臂向上充分伸直抢高点，不缩臂屈肘；</li>
+          <li><strong>架拍抬肘</strong>：引拍架拍阶段持拍手肘抬高至接近肩线，不塌肘夹腋；</li>
+          <li><strong>另一只手</strong>：架拍时非持拍手同时抬起辅助平衡与瞄准，不垂在身侧；</li>
+          <li><strong>击球位置</strong>（持拍侧面）：在身体前上方击球，不把击球点放到脑后；</li>
+          <li><strong>前后站位</strong>（持拍侧面）：架拍时持拍侧脚自然退在后方，不顺拐或平行站死；</li>
+          <li><strong>随挥收拍</strong>：击球后顺势完整收拍，不半途急停。</li>
+        </ul>
+        <p class="tip">注：姿态模型只能看到人体关节，看不到球拍和球，因此握拍、前臂内旋、压腕和拍面角度无法判断，也不会评价。</p>
+      </section>
+      <section>
+        <h3>挥速（估算球速）是如何测量的？</h3>
+        <p>球速估算<strong>仅在「持拍侧面」且画面清晰时显示</strong>（正面、背面看不到手腕向前的真实水平位移，因此不估算）。计算分三步：</p>
+        <ul>
+          <li><strong>① 测手腕峰值速度</strong>：在击球点前后（约 -150ms 到 +120ms）窗口内，跨 <strong>45–90 毫秒</strong>取手腕相对肩中心的位移算出速度（避开单帧关键点抖动造成的假高速），取最大值为峰值手腕速度（单位：躯干长/秒）。</li>
+          <li><strong>② 用身高换算真实速度</strong>：按人体测量学通用比例，肩中到髋中的躯干长度约占身高的 <strong>28.8%</strong>，乘以你输入的身高，换算出实际手腕线速度（米/秒）。</li>
+          <li><strong>③ 推算估算球速</strong>：手腕峰值速度 × <strong>6.3</strong>（取自 King 等 2020 年 18 名男选手跳杀的生物力学研究均值：手腕 14.2 m/s 对应球速 89.6 m/s），再换算为 <code>km/h</code> 并取整到 5。</li>
+        </ul>
+        <p class="tip">注：程序没有追踪真实的羽毛球，空挥也会显示数值；非常适合<strong>自己跟自己对比不同动作下的发力变化</strong>，但不等同于专业测速枪读数。</p>
+      </section>
+    </div>
+  </div>
+</dialog>
 <script type="module" src="app.js"></script></body></html>
