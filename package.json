@@ -1,0 +1,15 @@
+{
+  "name": "badminton-coach",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test test/engine.test.mjs"
+  },
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "实时羽毛球挥拍教练，纯浏览器本地运行",
+  "engines": {
+    "node": ">=18"
+  }
+}

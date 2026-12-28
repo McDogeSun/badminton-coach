@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>挥拍教练</title><link rel="icon" href="data:,">
+<style>
+:root{--bg:#0d1512;--ink:#f3f6ee;--dim:#9fb0a6;--good:#b9f24a;--bad:#ff8a5c;--line:#2a3932}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}video,canvas{position:absolute;inset:0;width:100%;height:100%}video{object-fit:contain}
+.mirror{transform:scaleX(-1)}
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:space-between}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+#count{font-size:clamp(44px,9vw,104px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000a}
+#count small{font-size:.3em;font-weight:500;margin-left:.2em}
+#speed{font-size:clamp(28px,5.5vw,64px);font-weight:700;line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums;text-shadow:0 2px 12px #000a}#speed small{display:block;font-size:max(14px,.3em);font-weight:500}
+#height{width:100%;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:11px 14px}
+#perf{font-size:13px;color:var(--ink);background:#0d1512b8;padding:4px 10px;border-radius:6px;font-variant-numeric:tabular-nums}
+#msg{font-size:clamp(34px,7.5vw,104px);font-weight:700;line-height:1.15;text-shadow:0 2px 16px #000c;text-wrap:balance}
+#msg.good{color:var(--good)}#msg.bad{color:var(--bad)}#msg.note{font-size:clamp(22px,4vw,48px);color:var(--ink)}
+#checks{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;min-height:32px}
+#checks span{font-size:15px;padding:3px 10px;border-radius:6px;background:#0d1512b8;color:var(--good)}#checks .x{color:var(--bad)}#checks .na{color:var(--dim)}
+.bar{display:flex;gap:8px;pointer-events:auto}
+button,label.btn{font:inherit;color:var(--ink);background:#0d1512cc;border:1px solid var(--line);border-radius:8px;padding:9px 16px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+button:focus-visible,label:focus-within{outline:3px solid var(--good);outline-offset:2px}
+#setup{position:fixed;inset:0;background:var(--bg);display:flex;overflow:auto;padding:24px}
+#setup>div{margin:auto;width:min(480px,100%)}h1{font-size:40px;line-height:1.15;margin:0 0 8px}#setup p{color:var(--dim);margin:0 0 24px}
+fieldset{border:0;padding:0;margin:0 0 20px}legend{padding:0;margin-bottom:8px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg label{flex:1;text-align:center;cursor:pointer}
+.seg input{position:absolute;opacity:0}.seg span{display:block;padding:11px 4px}.seg input:checked+span{background:var(--ink);color:var(--bg);font-weight:600}.seg input:focus-visible+span{outline:3px solid var(--good);outline-offset:-3px}
+#start{width:100%;justify-content:center;background:var(--good);color:#142000;border:0;font-weight:700;font-size:20px;min-height:58px;margin-bottom:10px}#start:disabled{opacity:.5;cursor:wait}
+#err{color:var(--bad);min-height:1.5em;margin-top:12px}[hidden]{display:none!important}
+</style></head><body>
+<div id="stage"><video id="v" playsinline muted autoplay></video><canvas id="c"></canvas></div>
+<div id="hud" hidden>
+  <div class="top"><div><div id="count">0<small>拍</small></div><div id="speed"></div></div><div id="perf"></div></div>
+  <div><div id="msg" class="note" aria-live="polite"></div><div id="checks"></div>
+  <div class="bar" style="margin-top:12px"><button id="stop">结束</button><button id="mute">静音</button></div></div>
+</div>
+<div id="setup"><div>
+  <h1>挥拍教练</h1><p id="intro">练正手高远球和杀球。每挥一拍，马上告诉你最该改的一点。画面只在这台设备上处理。</p>
+  <fieldset><legend>持拍手</legend><div class="seg"><label><input type="radio" name="hand" value="right" checked><span>右手</span></label><label><input type="radio" name="hand" value="left"><span>左手</span></label></div></fieldset>
+  <fieldset><legend>摄像头在你的哪边</legend><div class="seg"><label><input type="radio" name="view" value="side" checked><span>持拍侧面</span></label><label><input type="radio" name="view" value="front"><span>正前方</span></label><label><input type="radio" name="view" value="back"><span>正后方</span></label></div></fieldset>
+  <fieldset><legend>用哪个摄像头</legend><div class="seg"><label><input type="radio" name="cam" value="user" checked><span>前置 / 电脑</span></label><label><input type="radio" name="cam" value="environment"><span>手机后置</span></label></div></fieldset>
+  <fieldset><legend><label for="height">身高（厘米，用来推算球速）</label></legend><input id="height" type="number" inputmode="numeric" min="100" max="220" value="170"></fieldset>
+  <button id="start" disabled>正在加载…</button>
+  <label class="btn" style="width:100%;justify-content:center">用录好的视频试<input id="file" type="file" accept="video/*" style="position:absolute;opacity:0;width:1px"></label>
+  <div id="err" role="alert"></div>
+</div></div>
+<script type="module" src="app.js"></script></body></html>
